@@ -1,0 +1,57 @@
+{
+  "app": "week-planner",
+  "schema": 2,
+  "title": "Week planner",
+  "needs": {
+    "kv": {},
+    "docs": {
+      "weeks": {
+        "key": "weeks/{monday}",
+        "sealed": false
+      },
+      "checks": {
+        "key": "checks/{monday}",
+        "sealed": false
+      },
+      "pending": {
+        "key": "pending/{id}",
+        "sealed": false,
+        "ttl_days": 30
+      },
+      "feedback": {
+        "key": "feedback/{id}",
+        "sealed": false
+      }
+    },
+    "blobs": {
+      "photos": {
+        "prefix": "photos/",
+        "max_mb": 20,
+        "types": [
+          "image/*"
+        ]
+      }
+    },
+    "sql": {
+      "dialect": "duckdb",
+      "init": [
+        "sql/06_history.sql"
+      ],
+      "tables": [
+        "week_history"
+      ]
+    }
+  },
+  "migrations": [],
+  "rights_hint": {
+    "share_default": [
+      "read",
+      "write"
+    ]
+  },
+  "notes": [
+    "weeks/* and checks/* hold one week plan and its shopping checklist (v:2).",
+    "sql starts with week_history only.",
+    "Static page data ships with the page, not in the store."
+  ]
+}

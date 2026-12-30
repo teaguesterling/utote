@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Serverless</title>
+<script type="module">
+  // A stand-in for an app with no server: the store lives in this page (clients/utote.js/local-provider.js), and part 1's unlock runs on it.
+  import { Store } from './adapter.js';
+  import { LocalProvider, indexedDbBackend } from './local-provider.js';
+  import * as U from './unlock.js';
+  const NS = 'local/app/one';
+  const manifest = { app: 'app', schema: 1, needs: { docs: { weeks: { key: 'weeks/{monday}', clear: ['monday'] }, keyring: { key: '{kind}/{who}/{what}', clear: ['pub', 'epk'] } } } };
+  window.Store = Store;
+  window.U = U;
+  // A new Store on the same IndexedDB backend: what a reload does. There is no token, no host, and no key.
+  window.open_store = async () => {
+    const provider = new LocalProvider(indexedDbBackend('serverless-test'));
+    if (!(await provider.info(NS))) await provider.init(NS, manifest);
+    const store = new Store({ token: 'local', host: 'local.invalid', ns: NS, transport: provider.fetch });
+    store.rights = ['write'];
+    return (window.store = store);
+  };
+  window.ready = true;
+</script>

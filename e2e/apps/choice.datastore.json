@@ -1,0 +1,1 @@
+{ "app": "choice", "schema": 1, "title": "Store choice", "needs": { "docs": { "notes": { "key": "{id}", "sealed": false } } }, "migrations": [] }

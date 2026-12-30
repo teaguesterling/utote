@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Offline queue</title>
+<link rel="datastore-manifest" href="outbox.datastore.json">
+<script type="module">
+  // A stand-in for a phone in a shop. The page opens with or without its store, and it never moves to another one.
+  import { Store } from './adapter.js';
+  window.Store = Store;
+  window.store = await Store.fromLocation('localhost:1', { offline: true }).catch(error => { window.bootError = error.message; return null; });
+  window.ready = true;
+</script>

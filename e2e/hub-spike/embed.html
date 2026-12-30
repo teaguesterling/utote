@@ -1,0 +1,47 @@
+<!doctype html><meta charset=utf-8><title>hub embed</title>
+<body>hub embed <button id=b>grant</button>
+<script>
+const C = __CONFIG__;
+// Fake record. Only the hub page holds it.
+const RECORD = {title: "Pasta night", notes: "FAKE-NOTES: use nutmeg", allergy: "FAKE-ALLERGY: peanuts"};
+const POLICY = {[C.A]: ["title"], [C.B]: ["title", "notes"]};
+addEventListener("message", e => {
+  const m = e.data || {};
+  const allowed = Object.prototype.hasOwnProperty.call(POLICY, e.origin) ? POLICY[e.origin] : [];
+  const granted = {}, refused = [];
+  for (const f of (m.fields || [])) {
+    if (allowed.includes(f) && Object.prototype.hasOwnProperty.call(RECORD, f)) granted[f] = RECORD[f];
+    else refused.push(f);
+  }
+  // seenOrigin is event.origin, never anything the sender wrote. Opaque origin "null" gets '*' but no data.
+  e.source.postMessage({id: m.id, seenOrigin: e.origin, claimed: m.claimedOrigin, granted, refused},
+                       e.origin === "null" ? "*" : e.origin);
+});
+// Storage probe, driven by the harness (frame.evaluate), not by the app.
+function probe(tag) {
+  const out = {tag, isSecureContext, origin: location.origin};
+  try { out.lsBefore = localStorage.getItem("mark"); localStorage.setItem("mark", tag); out.lsOk = true; }
+  catch (e) { out.lsErr = String(e); }
+  try { out.cookieBefore = document.cookie; document.cookie = "cmark=" + tag + "; path=/"; document.cookie = "smark=" + tag + "; path=/; SameSite=None; Secure"; out.cookieAfter = document.cookie; }
+  catch (e) { out.cookieErr = String(e); }
+  return out;
+}
+function readOnly() {
+  const out = {};
+  try { out.ls = localStorage.getItem("mark"); } catch (e) { out.lsErr = String(e); }
+  try { out.cookie = document.cookie; } catch (e) { out.cookieErr = String(e); }
+  return out;
+}
+async function access() {
+  const out = {hasAPI: typeof document.requestStorageAccess};
+  try { out.hasBefore = await document.hasStorageAccess(); } catch (e) { out.hasErr = String(e); }
+  try {
+    const h = await Promise.race([document.requestStorageAccess(), new Promise((_, no) => setTimeout(() => no({name: "HarnessTimeout", message: "no settle after 5s (prompt or hang)"}), 5000))]);
+    out.request = "resolved"; out.handleType = h === undefined ? "undefined" : typeof h;
+  } catch (e) { out.request = "rejected: " + (e && e.name) + ": " + (e && e.message); }
+  try { out.hasAfter = await document.hasStorageAccess(); } catch (e) {}
+  out.after = readOnly();
+  return out;
+}
+document.getElementById("b").onclick = () => { window.__click = true; };
+</script>

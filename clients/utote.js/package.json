@@ -1,0 +1,18 @@
+{
+  "name": "utote",
+  "version": "0.15.1",
+  "description": "The reference client for utote, a document store for small household apps: docs, kv, blobs, an offline outbox, sealed collections.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "main": "./adapter.js",
+  "exports": {
+    ".": "./adapter.js",
+    "./firestore-shim": "./firestore-shim.js",
+    "./addons/sql-server": "./addons/sql-server.js",
+    "./unlock": "./unlock.js"
+  },
+  "bin": { "utote-device-key": "./device-key.js" },
+  "files": ["*.js", "addons/*.js", "README.md", "CHANGELOG.md"],
+  "repository": { "type": "git", "url": "git+https://github.com/teaguesterling/utote.git", "directory": "clients/utote.js" },
+  "engines": { "node": ">=20" }
+}

@@ -1,0 +1,1 @@
+{ "app": "unlock", "schema": 1, "title": "Unlock", "needs": { "docs": { "weeks": { "key": "weeks/{monday}", "clear": ["monday"] }, "keyring": { "key": "{kind}/{who}/{what}", "clear": ["pub", "epk"] } } }, "migrations": [] }

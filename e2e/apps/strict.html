@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>Strict</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; connect-src 'none'">
+<!-- The same app, under a policy that forbids the page itself from reaching any network. -->
+<output id="count"></output>
+<script>
+  localStorage.setItem('strict', 'kept');
+  document.getElementById('count').textContent = localStorage.getItem('strict');
+</script>

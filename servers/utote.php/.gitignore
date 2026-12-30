@@ -1,0 +1,7 @@
+config.local.php
+private/
+*.swp
+*~
+.idea/
+.vscode/
+.DS_Store

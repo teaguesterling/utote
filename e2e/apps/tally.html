@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Tally</title>
+<!-- An unrelated single-file app. It knows nothing of any store: it only uses localStorage. -->
+<h1>Tally</h1><output id="count"></output>
+<button id="add">Add</button>
+<script>
+  const draw = () => { document.getElementById('count').textContent = localStorage.getItem('count') ?? '0'; };
+  document.getElementById('add').onclick = () => { localStorage.setItem('count', String(Number(localStorage.getItem('count') ?? 0) + 1)); draw(); };
+  draw();
+</script>

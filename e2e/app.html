@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>e2e app</title>
+<script type="module">
+  // A stand-in app. It uses only what a real page would use: the adapter, under its own origin.
+  import { Store } from '/adapter.js';
+  import { firestoreLikeShim } from '/firestore-shim.js';
+  window.Store = Store;
+  window.shim = firestoreLikeShim;
+  window.ready = true;
+</script>

@@ -1,0 +1,19 @@
+<!doctype html><meta charset="utf-8"><title>utote</title>
+<style>
+body{font:14px/1.45 system-ui;width:21rem;margin:0;padding:.9rem;color:#14181c;background:#f7f6f3}
+h1{font-size:1rem;margin:0 0 .5rem} label{display:block;font-size:.8rem;margin:.6rem 0 .2rem;color:#5c5a55}
+input{width:100%;box-sizing:border-box;font:13px ui-monospace,monospace;padding:.35em} button{font:inherit;padding:.3em .7em;margin-top:.5rem}
+#message{color:#a33a2b;margin-top:.5rem} code{font-size:.85em;word-break:break-all} [hidden]{display:none!important}
+@media (prefers-color-scheme:dark){body{color:#e8e6e1;background:#15171a}label{color:#a9a59d}#message{color:#d9705c}}
+</style>
+<h1 id="site"></h1>
+<section id="on" hidden><p>Stored in <code id="ns"></code> on <code id="host"></code>.</p><p id="state"></p><button id="now">Sync now</button> <button id="off">Stop syncing</button></section>
+<section id="off-view" hidden>
+  <p id="declares" hidden>This app declares a store. It holds its own token, and this extension never sees it.</p>
+  <p id="lifts" hidden>This keeps the site's localStorage in your store. Only connect a site you trust with that data.</p>
+  <label for="provider">Your store's host</label><input id="provider" placeholder="store.example.ts.net">
+  <button id="signin">Connect, signed in to the store</button>
+  <div id="paste"><label for="string">Or paste a connection string</label><input id="string" placeholder="ds://…"><button id="use">Use this string</button></div>
+</section>
+<p id="message" role="alert"></p>
+<script src="popup.js"></script>

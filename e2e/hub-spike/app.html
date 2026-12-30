@@ -1,0 +1,55 @@
+<!doctype html><meta charset=utf-8><title>app</title>
+<body><iframe id=hub width=300 height=80></iframe>
+<script>
+const C = __CONFIG__;
+const f = document.getElementById("hub");
+f.src = C.HUB + "/embed.html";
+const loaded = new Promise(r => f.onload = r);
+let n = 0; const pend = {};
+addEventListener("message", e => { if (e.source === f.contentWindow && e.data && pend[e.data.id]) pend[e.data.id](e.data); });
+function ask(fields, extra={}, win=f.contentWindow) {
+  return new Promise(res => { const id = ++n; pend[id] = res; win.postMessage({id, fields, ...extra}, C.HUB); setTimeout(() => res({timeout:true}), 1500); });
+}
+async function H1() {
+  const o = {};
+  try { o.doc = String(f.contentWindow.document); } catch (e) { o.docErr = e.name + ": " + e.message; }
+  try { o.ls = String(f.contentWindow.localStorage); } catch (e) { o.lsErr = e.name + ": " + e.message; }
+  try { o.contentDocument = String(f.contentDocument); } catch (e) { o.cdErr = e.name + ": " + e.message; }
+  try { o.deep = String(f.contentWindow.RECORD); } catch (e) { o.deepErr = e.name + ": " + e.message; }
+  try { o.loc = String(f.contentWindow.location.href); } catch (e) { o.locErr = e.name + ": " + e.message; }
+  return o;
+}
+async function H2() {
+  return {title: await ask(["title"]), notes: await ask(["notes"]), allergy: await ask(["allergy"]),
+          mixed: await ask(["title", "allergy", "__proto__", "constructor"]), star: await ask(["*"])};
+}
+async function H3() {
+  const o = {};
+  o.claimed = await ask(["notes", "allergy"], {claimedOrigin: C.B, origin: C.B});
+  // sandboxed frame (opaque origin) posts to the hub frame through parent.frames[0]
+  const s = document.createElement("iframe"); s.sandbox = "allow-scripts";
+  const got = new Promise(res => { addEventListener("message", e => { if (e.source === s.contentWindow) res(e.data); }); setTimeout(() => res({timeout:true}), 1500); });
+  s.srcdoc = `<script>addEventListener("message",e=>parent.postMessage(e.data,"*"));try{parent.frames[0].postMessage({id:99,fields:["title","notes","allergy"]},"*")}catch(e){parent.postMessage({err:String(e)},"*")}<\/script>`;
+  document.body.appendChild(s);
+  o.sandboxed = await got;
+  return o;
+}
+async function H4() {
+  const o = {};
+  for (const mode of ["cors", "no-cors"]) {
+    try { const r = await fetch(C.HUB + "/embed.html", {mode}); o[mode] = {type: r.type, status: r.status}; try { o[mode].text = (await r.text()).slice(0, 80); } catch (e) { o[mode].textErr = String(e); } }
+    catch (e) { o[mode] = {err: e.name + ": " + e.message}; }
+  }
+  // load the hub page as a script and look for its globals
+  o.script = await new Promise(res => { const s = document.createElement("script"); s.src = C.HUB + "/embed.html"; s.onerror = () => res("onerror"); s.onload = () => res({loaded: true, RECORD: typeof RECORD}); document.head.appendChild(s); setTimeout(() => res("timeout"), 1500); });
+  return o;
+}
+async function H5() {
+  const o = {};
+  const g = new Promise(res => { addEventListener("message", e => { if (e.data && e.data.lookalike) res(e.data); }); setTimeout(() => res({timeout:true}), 1500); });
+  f.src = "/fake.html";
+  o.lookalike = await g;
+  try { o.stillLocation = String(f.contentWindow.location.href); } catch (e) { o.locErr = e.name + ": " + e.message; }
+  return o;
+}
+</script>

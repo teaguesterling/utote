@@ -1,0 +1,17 @@
+{
+  "app": "home-sensors",
+  "schema": 1,
+  "title": "Home Sensors",
+  "needs": {
+    "sql": {
+      "dialect": "duckdb",
+      "init": ["sql/01_readings.sql"],
+      "tables": ["readings"]
+    }
+  },
+  "migrations": [],
+  "rights_hint": { "share_default": ["read"] },
+  "files": {
+    "sql/01_readings.sql": "CREATE TABLE readings (ts TIMESTAMP NOT NULL, sensor VARCHAR NOT NULL, value DOUBLE)"
+  }
+}

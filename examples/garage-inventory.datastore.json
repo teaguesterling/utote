@@ -1,0 +1,14 @@
+{
+  "app": "garage-inventory",
+  "schema": 1,
+  "title": "Garage Inventory",
+  "needs": {
+    "docs": { "boxes": { "key": "{id}", "sealed": false, "json_schema": "schemas/box.json" } },
+    "blobs": { "photos": { "prefix": "photos/", "max_mb": 10, "types": ["image/*"] } }
+  },
+  "migrations": [],
+  "rights_hint": { "share_default": ["read", "write"] },
+  "files": {
+    "schemas/box.json": "{\"type\":\"object\",\"required\":[\"label\"],\"properties\":{\"label\":{\"type\":\"string\"}},\"additionalProperties\":true}"
+  }
+}

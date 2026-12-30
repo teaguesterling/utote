@@ -1,0 +1,38 @@
+{
+  "app": "supper-club",
+  "schema": 1,
+  "title": "Supper Club",
+  "needs": {
+    "kv": {},
+    "docs": {
+      "weeks": {
+        "key": "weeks/{monday}", "sealed": false
+      },
+      "pending": {
+        "key": "pending/{id}", "sealed": false
+      }
+    },
+    "blobs": {
+      "photos": {
+        "prefix": "photos/",
+        "max_mb": 1,
+        "types": [
+          "image/*"
+        ]
+      }
+    },
+    "sql": {
+      "dialect": "duckdb",
+      "init": [
+        "sql/01.sql"
+      ],
+      "tables": [
+        "week_history"
+      ]
+    }
+  },
+  "migrations": [],
+  "files": {
+    "sql/01.sql": "CREATE TABLE week_history (monday VARCHAR, title VARCHAR);"
+  }
+}

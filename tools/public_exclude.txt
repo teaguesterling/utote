@@ -1,0 +1,24 @@
+# Paths and globs left out of the public export (tools/export_public.sh). One per line, fnmatch style.
+docs/internal/*
+CLAUDE.md
+.mcp.json
+docs/guide/*
+admin/stores.json
+admin/allowed.json
+admin/apps.json
+admin/index.html
+admin/test/*
+admin/manifests/weeknight-kitchen.json
+servers/utote.php/deploy.sh
+servers/utote.php/Containerfile
+servers/utote.php/.htaccess
+servers/utote.php/status.php
+servers/utote.php/e2e/owner-cli.sh
+e2e/hub-spike/out/*
+e2e/apps/supper.html
+e2e/test_lifecycle.py
+spec/conformance/doctests/*
+tools/clean_allow.txt
+examples/weeknight-kitchen*
+examples/git-messe-af*
+admin/*

@@ -1,0 +1,1 @@
+{ "app": "outbox", "schema": 1, "title": "Offline queue", "needs": { "docs": { "notes": { "key": "notes/{id}", "sealed": false }, "weeks": { "key": "weeks/{monday}" } } }, "migrations": [] }

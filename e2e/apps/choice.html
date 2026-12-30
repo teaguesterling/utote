@@ -1,0 +1,53 @@
+<!doctype html><meta charset="utf-8"><title>Store choice</title>
+<link rel="datastore-manifest" href="choice.datastore.json">
+<section id="unreachable" hidden>
+  <button id="retry">Try again</button> <button id="leave">Leave this store on this device</button>
+</section>
+<section id="choice" hidden>
+  <button id="use-default"></button>
+  <form id="other"><input id="other-host" aria-label="Another store's address" placeholder="store.example.com"><button id="use-other">Use this store</button></form>
+</section>
+<section id="app" hidden>
+  <p id="where"></p>
+  <button id="add">Add</button> <button id="forget">Leave this store on this device</button>
+</section>
+<p id="message" role="status"></p>
+<script type="module">
+  import { Store } from './adapter.js';
+  const DEFAULT_STORE = 'localhost:18790';   // the app's own choice, and never read from the link
+  const $ = id => document.getElementById(id);
+  const go = host => location.assign(Store.connectUrl(host, 'choice', { manifest: new URL('choice.datastore.json', location.href).href }));
+
+  function ask() {
+    $('choice').hidden = false; $('app').hidden = true;
+    $('use-default').textContent = `Keep my data at ${DEFAULT_STORE}`;
+    $('use-default').onclick = () => go(DEFAULT_STORE);
+    $('other').onsubmit = e => {
+      e.preventDefault();
+      try { go($('other-host').value.trim()); } catch (error) { $('message').textContent = error.message; }
+    };
+  }
+
+  let store = null;
+  try {
+    store = await Store.fromLocation(DEFAULT_STORE, { confirmInvite: (host, { replaces }) => confirm(`Connect to the store at ${host}?${replaces ? ` This replaces your connection to ${replaces}.` : ''}`) });
+  } catch (error) {
+    $('message').textContent = `Could not reach your store at ${Store.where() ?? 'its address'}: ${error.message}`;
+    if (Store.where() === null) ask();   // the person was choosing. Nothing connects until a tap
+    else {   // a store being down is no reason to offer another one: stay on it, and make leaving its own tap
+      $('unreachable').hidden = false;
+      $('retry').onclick = () => location.reload();
+      $('leave').onclick = () => { Store.forget(); $('unreachable').hidden = true; $('message').textContent = 'Your data is still in that store.'; ask(); };
+    }
+  }
+  if (store) {
+    $('where').textContent = `Your data is at ${Store.where()}.`;
+    $('add').onclick = async () => {
+      await store.docs('notes').set('first', { text: 'hello' });
+      $('add').insertAdjacentHTML('afterend', '<span id="saved">Saved.</span>');
+    };
+    $('forget').onclick = () => { Store.forget(); $('message').textContent = 'Your data is still in that store.'; ask(); };
+    $('app').hidden = false;
+  } else if ($('choice').hidden && $('unreachable').hidden) ask();
+  document.body.dataset.settled = '1';
+</script>

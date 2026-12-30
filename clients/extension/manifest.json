@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "utote",
+  "version": "0.1.0",
+  "description": "Keeps a site's localStorage in your own store, so it follows you across devices. Offers to connect apps that declare a store.",
+  "permissions": ["storage", "tabs"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_popup": "popup.html" },
+  "content_scripts": [{ "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_start" }]
+}

@@ -1,0 +1,63 @@
+<!doctype html><meta charset="utf-8"><title>Unlock</title>
+<link rel="datastore-manifest" href="unlock.datastore.json">
+<script>
+  // A pairing link opens the app with its secret in the fragment. It goes off the address before anything else runs, and stays in this variable only.
+  // Any other fragment is the adapter's: an invite link, or the return from the store's connect page.
+  // A link that is opened in a tab that shows the app already changes only the fragment, and the page does not load again: hashchange tells of that one.
+  window.opened = null;
+  const takeLink = () => {
+    if (!location.hash.startsWith('#ds-pair.')) return;
+    window.opened = location.hash;
+    history.replaceState(null, '', location.pathname + location.search);
+    window.follow?.();   // set below, when the page is ready. Before that, the link waits in the variable
+  };
+  addEventListener('hashchange', takeLink);
+  takeLink();
+</script>
+<form id="pairing"><label>Paste a pairing link <input id="link" autocomplete="off"></label> <button>Pair this phone</button></form>
+<p id="shown"></p>
+<script type="module">
+  // A stand-in app for the unlock layer: the adapter and clients/utote.js/unlock.js, under the app's own origin.
+  import { Store } from './adapter.js';
+  import * as U from './unlock.js';
+  window.Store = Store;
+  window.U = U;
+  const shown = document.getElementById('shown');
+  // Connects by the invite in the address. Anybody can make a link, so the person says yes to the host first, and knows which connection it replaces
+  // (security model, T14). The adapter signs the redeem with a key of this device, which a relay asks for (CONTRACT §11), and keeps the key for the next
+  // visit. No leaves the saved connection and its key as they were. The return from the store's own page has the state that this tab made: no question.
+  const connect = async host => {
+    let refused = false;
+    const got = await Store.fromLocation(host, { confirmInvite: (to, { replaces }) => {
+      const yes = confirm(`Connect to the store at ${to}?${replaces ? ` This replaces your connection to ${replaces}.` : ''}`);
+      refused = !yes;
+      return yes;
+    } });
+    if (refused || !got) throw { code: 'not connected' };
+    window.store = got;
+    window.cs = localStorage.getItem('ds');
+  };
+  const say = async what => {
+    shown.textContent = '';
+    try { shown.textContent = await what(); } catch (e) { shown.textContent = `refused: ${e.code}`; }
+  };
+  // What an app does with a pairing link, opened or pasted. A new device comes in with the invite of the link. A member is in the store already.
+  const pair = text => say(async () => {
+    const { host, invite } = U.readLink(text);
+    if (!window.store) {
+      // The adapter takes the code from the address, in the form of an invite link, and clears it. The rest of the address goes, so that no state in it answers for the person.
+      if (invite) history.replaceState(null, '', `${location.pathname}#${new URLSearchParams({ code: invite, invite: 1, host })}`);
+      await connect(host);
+    }
+    return (await U.joinPairing(store, text, { label: 'Pixel 8' })).code;
+  });
+  document.getElementById('pairing').addEventListener('submit', event => {
+    const field = document.getElementById('link'), text = field.value;
+    event.preventDefault();
+    field.value = '';
+    pair(text);
+  });
+  window.follow = () => { const link = window.opened; window.opened = null; pair(link); };
+  if (window.opened) window.follow(); else if (location.hash) say(async () => { await connect(); return 'connected'; });
+  window.ready = true;
+</script>

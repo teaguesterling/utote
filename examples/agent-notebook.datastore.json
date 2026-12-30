@@ -1,0 +1,14 @@
+{
+  "app": "agent-notebook",
+  "schema": 1,
+  "title": "Agent Notebook",
+  "needs": {
+    "kv": {},
+    "docs": {
+      "notes":  { "key": "{topic}/{id}", "sealed": false },
+      "scratch": { "key": "{id}", "sealed": false, "ttl_days": 30 }
+    }
+  },
+  "migrations": [],
+  "rights_hint": { "share_default": ["read", "write"] }
+}

@@ -1,0 +1,43 @@
+# Sign-in for a store with no Tailscale. A login service decides who a person is, Caddy passes the name on, and the store
+# believes the name only with the secret. Measured by servers/utotepy/daemontests/test_proxy.py.
+#
+# STORE_SITE       the store's public address, such as store.example.com
+# DS_UPSTREAM      the daemon, such as 127.0.0.1:8787
+# LOGIN_SERVICE    answers 2xx with the name in DS_HUMAN_HEADER if the session is good, and anything else if not
+# DS_HUMAN_HEADER  the header that holds the name. The daemon takes the same setting
+# DS_HUMAN_SECRET  a long random value. The daemon takes the same setting. A client never sees it
+{
+	admin off
+}
+
+{$STORE_SITE} {
+	# Only these routes need a person. A browser sends a preflight with no credentials, and a token client has no browser to log in with.
+	@person_page {
+		path /connect /connect/plans /connect/approve
+		not query invite=*
+	}
+	@person_plan {
+		path_regexp ^/ns/[^/]+/[^/]+/[^/]+/plans(/|$)
+		not header Authorization *
+		not method OPTIONS
+	}
+
+	route {
+		# First, for every route: a name or a secret from a client is never passed on.
+		request_header -{$DS_HUMAN_HEADER}
+		request_header -X-DS-Proxy-Secret
+
+		forward_auth @person_page {$LOGIN_SERVICE} {
+			uri /verify
+			copy_headers {$DS_HUMAN_HEADER}
+		}
+		forward_auth @person_plan {$LOGIN_SERVICE} {
+			uri /verify
+			copy_headers {$DS_HUMAN_HEADER}
+		}
+		request_header @person_page X-DS-Proxy-Secret {$DS_HUMAN_SECRET}
+		request_header @person_plan X-DS-Proxy-Secret {$DS_HUMAN_SECRET}
+
+		reverse_proxy {$DS_UPSTREAM}
+	}
+}

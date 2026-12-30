@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>Declares a store</title>
+<link rel="datastore-manifest" href="/declares.datastore.json">
+<script type="module">
+  import { Store } from '/adapter.js';
+  window.Store = Store;
+  window.ready = false;
+  Store.fromLocation(new URLSearchParams(location.search).get('h'))
+    .then(store => { window.store = store; window.ready = true; });
+</script>

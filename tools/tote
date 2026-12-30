@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# tote: the owner's tool for a utote relay. It runs servers/utote.php/relay.php on the host over ssh. It needs no admin
+# token, because relay.php talks to the database on the host. Guide: docs/guides/owners.md.
+#
+#   tote grants [ns]                                         list live grants (no tokens)
+#   tote invite <ns> <read|write> <app-url> <name> --out FILE  a single-use link that joins one person's device
+#   tote grant <ns> <device|agent> <read|write> <name> [origin ...] --out FILE  a connection string for a machine or agent
+#   tote revoke <grant-id> [--made-too]                      --made-too: also all that this grant made or invited
+#   tote init <ns> <manifest.json>                           start a new app instance
+#   tote admin-invite <name> [--right manage|admin] [--bind THUMBPRINT] [--node NODE] --out FILE  an admin page's key, for 10 minutes
+#   tote admin-link <name> [the same options] [--store FILE ...] --out FILE  one link with a code for each store
+#   tote allow-plain <ns> on|off
+#   tote backup                                              save the whole database to TOTE_BACKUP_DIR
+#
+# Every command that changes the store saves a backup first, and stops if the backup fails.
+# invite and grant write their secret only to --out: a new file, mode 600. Nothing secret goes to the terminal.
+#
+# Settings (environment):
+#   TOTE_REMOTE      command that runs a shell on the host, reading the script on stdin, such as "ssh relay-host bash -s".
+#                    Required: there is no default host.
+#   TOTE_DIR         the relay's folder on the host. Default: sites/tote.example.org
+#   TOTE_PHP         the PHP CLI on the host. Default: php8.4-cli
+#   TOTE_BACKUP_DIR  where backups go. Default: ${XDG_DATA_HOME:-~/.local/share}/tote/backups
+set -euo pipefail
+umask 077
+
+[ -n "${TOTE_REMOTE:-}" ] || { echo "tote: set TOTE_REMOTE to a command that runs a shell on the relay host, such as 'ssh relay-host bash -s'" >&2; exit 2; }
+TOTE_DIR=${TOTE_DIR:-sites/tote.example.org}
+TOTE_PHP=${TOTE_PHP:-php8.4-cli}
+TOTE_BACKUP_DIR=${TOTE_BACKUP_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/tote/backups}
+
+die() { echo "tote: $*" >&2; exit 1; }
+usage() { sed -n '4,14s/^# \{0,1\}//p' "$0" >&2; exit 2; }
+
+# relay <stdin-file or -> <relay.php args...>: run relay.php on the host. Each argument is quoted with printf %q,
+# so a name with spaces or quotes arrives as one argument. An input file goes over as base64 inside the script.
+relay() {
+  local input=$1; shift
+  local script q
+  q=$(printf ' %q' "$@")
+  script="set -e; cd $(printf %q "$TOTE_DIR")"
+  if [ "$input" != - ]; then
+    script+="; base64 -d <<'TOTE_B64' | $TOTE_PHP relay.php$q"$'\n'"$(base64 -w0 < "$input")"$'\nTOTE_B64'
+  else
+    script+="; $TOTE_PHP relay.php$q"
+  fi
+  printf '%s\n' "$script" | $TOTE_REMOTE
+}
+
+backup() {
+  mkdir -p "$TOTE_BACKUP_DIR"
+  local f
+  f="$TOTE_BACKUP_DIR/tote-db-before-${1}-$(date +%Y%m%d-%H%M%S).jsonl"
+  relay - dump > "$f" || { rm -f "$f"; die "backup failed: nothing changed"; }
+  if ! head -c 200 "$f" | grep -q '"table"'; then rm -f "$f"; die "backup is empty or not a dump: nothing changed"; fi
+  echo "backup $f ($(wc -l < "$f") lines)" >&2
+}
+
+# take_out "$@": find --out FILE, refuse an existing file, and leave the other arguments in OUT_ARGS.
+take_out() {
+  OUT=; OUT_ARGS=()
+  while [ $# -gt 0 ]; do
+    case "$1" in --out) OUT=${2:-}; shift 2 || die "--out needs a file" ;; *) OUT_ARGS+=("$1"); shift ;; esac
+  done
+  [ -n "$OUT" ] || die "--out FILE is required: the secret goes only to a new file, mode 600"
+  if [ -e "$OUT" ]; then die "$OUT exists: choose a new file"; fi
+}
+
+# secret_to_out <check-regex> <relay args...>: run relay, write stdout to $OUT, never echo it.
+# $OUT is made with noclobber (O_EXCL), so a file or link put there after take_out is refused, not written through.
+# relay's stderr has no secret: it is kept, so that a grant id can be named if the output is wrong.
+secret_to_out() {
+  local check=$1; shift
+  local err id
+  if ! (set -C; : > "$OUT") 2>/dev/null; then die "$OUT exists or cannot be made: choose a new file"; fi
+  err=$(mktemp)
+  if ! relay - "$@" > "$OUT" 2> "$err"; then cat "$err" >&2; rm -f "$OUT" "$err"; die "relay.php refused: see the message above"; fi
+  cat "$err" >&2
+  chmod 600 "$OUT"
+  if ! grep -Eq "$check" "$OUT"; then
+    id=$(sed -n 's/^grant \([0-9a-f]\{1,\}\):.*/\1/p' "$err"); rm -f "$OUT" "$err"
+    if [ -n "$id" ]; then die "the output is not what was expected, so it was removed. Grant $id may be live: run tools/tote revoke $id"; fi
+    die "the output is not what was expected, so it was removed. Check tools/tote grants for a grant you did not expect"
+  fi
+  rm -f "$err"
+  echo "written to $OUT (mode $(stat -c %a "$OUT")). Move it to your secret store, then delete it." >&2
+}
+
+# admin_link <admin-invite|admin-link> args...: one admin page link in $OUT, with a code from each store. A --store file sets
+# TOTE_REMOTE and TOTE_DIR (and TOTE_PHP if it differs); with none, the settings above name the one store.
+admin_link() {
+  local command=$1; shift
+  local right=manage bind= has_bind= node= stores=() args=() s n link out=
+  take_out "$@"; set -- "${OUT_ARGS[@]}"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --right|--bind|--node|--store)
+        [ $# -ge 2 ] || die "$1 needs a value"
+        case "$1" in --right) right=$2 ;; --bind) bind=$2; has_bind=1 ;; --node) node=$2 ;; --store) stores+=("$2") ;; esac
+        shift 2 ;;
+      -*) die "unknown option $1" ;;
+      *) args+=("$1"); shift ;;
+    esac
+  done
+  [ ${#args[@]} -eq 1 ] || die "$command <name> [--right manage|admin] [--bind THUMBPRINT] [--node NODE] --out FILE"
+  case "$right" in manage|admin) ;; *) die "--right is manage or admin" ;; esac
+  if [ -n "$has_bind" ] && ! [[ $bind =~ ^[A-Za-z0-9_-]{43}$ ]]; then die "--bind takes the page's key thumbprint: 43 characters"; fi
+  if [ "$right" = admin ] && [ -z "$has_bind" ]; then die "--right admin needs --bind: an admin link is never unbound"; fi
+  if [ "$command" = admin-invite ] && [ ${#stores[@]} -gt 0 ]; then die "admin-invite is for one store: use admin-link"; fi
+  [ ${#stores[@]} -gt 0 ] || stores=('')
+  for s in "${stores[@]}"; do
+    if [ -n "$s" ]; then [ -r "$s" ] || die "cannot read $s"; fi
+  done
+  # Every backup first, so that none of the 10 minutes goes to one, and a failed backup makes no code.
+  n=0; for s in "${stores[@]}"; do n=$((n + 1)); (use_store "$s"; backup "$command-$n"); done
+  (set -C; : > "$OUT") 2>/dev/null || die "$OUT exists or cannot be made: choose a new file"
+  trap 'rm -f "$OUT"' EXIT   # no part of a link stays behind a failure
+  for s in "${stores[@]}"; do
+    link=$(use_store "$s"; relay - admin-invite "$right" "${args[0]}" "$node" ${has_bind:+"$bind"}) ||
+      die "${s:-the store} refused: no link written. A code made before this expires unused in 10 minutes"
+    [[ $link =~ ^https?://[^#[:space:]]+#code=[^\&[:space:]]+\&invite=1\&host=[^\&[:space:]]+$ ]] || die "${s:-the store} did not print an admin link: nothing written"
+    if [ -z "$out" ]; then out=$link
+    elif [ "${link%%#*}" = "${out%%#*}" ]; then out+="&${link#*#}"
+    else die "$s names another admin page (${link%%#*}, not ${out%%#*}): set one admin_origin on each store"; fi
+  done
+  printf '%s\n' "$out" > "$OUT"; chmod 600 "$OUT"; trap - EXIT
+  echo "written to $OUT (mode $(stat -c %a "$OUT")). Open it within 10 minutes, then delete it." >&2
+}
+
+# use_store FILE: take the store's settings from FILE, or keep the ones above when FILE is empty. Call it in a subshell.
+use_store() {
+  [ -n "$1" ] || return 0
+  unset TOTE_REMOTE TOTE_DIR; TOTE_PHP=php8.4-cli
+  . "$1"
+  [ -n "${TOTE_REMOTE:-}" ] && [ -n "${TOTE_DIR:-}" ] || die "$1 must set TOTE_REMOTE and TOTE_DIR"
+}
+
+cmd=${1:-help}; shift || true
+case "$cmd" in
+  grants) relay - grants "$@" ;;
+  backup) backup manual ;;
+  invite)
+    take_out "$@"; set -- "${OUT_ARGS[@]}"
+    [ $# -eq 4 ] || die "invite <ns> <read|write> <app-url> <name> --out FILE"
+    backup invite
+    secret_to_out '#code=.+&invite=1&host=' invite "$@" ;;
+  grant)
+    take_out "$@"; set -- "${OUT_ARGS[@]}"
+    [ $# -ge 4 ] || die "grant <ns> <device|agent> <read|write> <name> [origin ...] --out FILE"
+    backup grant
+    secret_to_out '^ds://ds_[A-Za-z0-9_-]+@' grant "$@" ;;
+  revoke)
+    case "$#:${2-}" in 1:|2:--made-too) ;; *) die "revoke <grant-id> [--made-too]" ;; esac
+    backup revoke; relay - revoke "$@" ;;
+  init)
+    [ $# -eq 2 ] || die "init <ns> <manifest.json>"
+    [ -r "$2" ] || die "cannot read $2"
+    backup init; relay "$2" init "$1" - ;;
+  allow-plain)
+    [ $# -eq 2 ] || die "allow-plain <ns> on|off"
+    backup allow-plain; relay - allow-plain "$@" ;;
+  admin-invite|admin-link) admin_link "$cmd" "$@" ;;
+  help|-h|--help) usage ;;
+  *) echo "tote: unknown command $cmd" >&2; usage ;;
+esac

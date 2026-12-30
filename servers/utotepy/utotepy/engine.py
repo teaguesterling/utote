@@ -1,6 +1,6 @@
 """Storage: one DuckDB file for documents, grants and audit; a directory tree for blobs.
 
-Every write runs under one lock. Household scale: HANDOFF §5 says to document this, not engineer around it.
+Every write runs under one lock. Household scale: the lock is documented, not engineered around.
 """
 import fnmatch, hashlib, hmac, io, json, math, os, pathlib, re, secrets, shutil, tarfile, threading
 from contextlib import contextmanager

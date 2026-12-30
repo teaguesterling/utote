@@ -1,6 +1,6 @@
 """S7 acceptance. An unrelated app with no store code gets cross-device persistence from the extension.
 
-Chromium only: Playwright loads an extension only there, and phones have none (HANDOFF D3). Each device is its own profile."""
+Chromium only: Playwright loads an extension only there, and phones have none. Each device is its own profile."""
 import os, re, time
 import httpx, pytest
 from conftest import ADMIN, APP, BASE, EVIL, HOST, PROVIDER, ROOT, init_ns
@@ -97,7 +97,7 @@ def paste(device, url, string):
 # --- acceptance ---
 
 def test_an_unrelated_app_follows_a_person_to_a_second_device(root, devices):
-    """HANDOFF S7: cross-device persistence with zero change to the app."""
+    """S7: cross-device persistence with zero change to the app."""
     laptop = devices()
     page = sign_in_and_connect(laptop, TALLY)
     page.wait_for_function("!location.href.includes('code=') && !location.href.includes('ds_lift')")

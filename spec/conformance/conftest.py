@@ -57,7 +57,7 @@ def body(resp, status=200):
 
 
 def refused(resp, status, code=None):
-    """A refusal must be legible (HANDOFF principle 4), not only a status."""
+    """A refusal must be legible: it names the reason and the thing to change, not only a status."""
     data = body(resp, status)
     assert data.get("message"), f"refusal has no message: {data}"
     assert "hint" in data, f"refusal has no hint: {data}"

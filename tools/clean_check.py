@@ -10,7 +10,7 @@ import fnmatch, os, pathlib, re, subprocess, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 EXCLUDE = ["docs/internal/*",
-           "CLAUDE.md", ".mcp.json", "tools/clean_check.py", "tools/clean_allow.txt"]
+           "CLAUDE.md", ".mcp.json", "tools/clean_check.py", "*/tools/clean_check.py", "tools/clean_allow.txt"]
 FAIL = re.compile(r"/Users/[^/\s\"']+/|/home/[^/\s\"']+/(\.|Projects\b|Dev\b|Documents\b|Downloads\b|Desktop\b|tmp\b|work\b|src\b)|Projects/datastore|claude\.ai/code|session_01|\b(ds|dr)_[A-Za-z0-9_-]{20,}", re.IGNORECASE)
 # A secret-shaped token. A hit is a finding unless the line is in SECRET_FIXTURES.
 SECRET = re.compile(r"\bgh[pos]_[A-Za-z0-9]{20,}|\bgithub_pat_[A-Za-z0-9_]{20,}|\bsk-[A-Za-z0-9_-]{20,}|\bAKIA[0-9A-Z]{16}\b"

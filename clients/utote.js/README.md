@@ -15,7 +15,7 @@ The reference utote client, and the flagship part of utote. This is utote.js **0
 | `household.js` | The list of members and the grants between them. For `unlock.js`; a page does not call it. |
 | `device-key.js` | A Node CLI that makes and loads a device key file, for scripts and devices with no browser. Not page code. |
 | `local-provider.js` | A store inside the page, with no server, for tests and offline demos. |
-| `package.json` | The npm package `utote`: ES modules, with `exports` for the add-ons. |
+| `package.json` | The package file of the client: ES modules, with `exports` for the add-ons. The client is not on npm. |
 | `test/` | The node tests. They run against a fresh utotepy: `bash clients/utote.js/test/run_adapter.sh`. |
 
 ## Use it in an app

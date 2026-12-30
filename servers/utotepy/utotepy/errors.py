@@ -1,4 +1,4 @@
-"""A refusal: the reason and the thing to change (HANDOFF principle 4)."""
+"""A refusal: the reason and the thing to change."""
 
 
 class ApiError(Exception):

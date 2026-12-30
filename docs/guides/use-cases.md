@@ -2,7 +2,7 @@
 
 The contract must not fit only the menu app. Each app here stresses a different part of it. Manifests are in `examples/`, and `spec/conformance/test_examples.py` initializes each one against the provider under test.
 
-**Rule (APPENDIX §C):** a need changes the contract only when two unrelated apps hit it, or when it is a defect that loses data or leaks access. Other needs get a modelling pattern, or wait.
+**Rule:** a need changes the contract only when two unrelated apps hit it, or when it is a defect that loses data or leaks access. Other needs get a modelling pattern, or wait.
 
 Only the planner app and the task-request app are real apps. The other four are invented for this test, so they show what the contract can express. They do not show real demand.
 

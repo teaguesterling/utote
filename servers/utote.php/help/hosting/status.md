@@ -37,7 +37,6 @@
 | `docs/users.md` | datastore, `main` | Stable to publish | Its owner tasks describe the daemon, not the relay |
 | `docs/developers.md` | datastore, `main` | Stable to publish | The operator's guide for `dsd` |
 | `README.md` | datastore, `main` | Stable to publish | "Status: not deployed" |
-| `HANDOFF.md` | datastore, `main` | History | `docs/developers.md` says it is history, and the contract wins |
 | `README.md` | utote, `main` | Draft | "Spike-grade code. It is not yet reviewed." |
 | `.htaccess`, `deploy.sh`, `schema.sql`, `relay.php` | utote, `main` | Draft | Spike code. The `.htaccess` quirks were measured on the reference host. |
 

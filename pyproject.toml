@@ -1,6 +1,6 @@
 [project]
 name = "utotepy"
-version = "0.0.1"
+version = "0.15.1"
 license = "Apache-2.0"
 description = "utotepy: the reference daemon for utote, a document store for small household apps"
 readme = "README.md"

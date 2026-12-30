@@ -926,7 +926,7 @@ wheels = [
 
 [[package]]
 name = "utotepy"
-version = "0.0.1"
+version = "0.15.1"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },

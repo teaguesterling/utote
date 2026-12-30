@@ -20,10 +20,6 @@ The reference utote client, and the flagship part of utote. This is utote.js **0
 
 ## Use it in an app
 
-Install from npm: `npm install utote`, then `import { Store } from 'utote'`. The add-ons are `utote/firestore-shim`, `utote/addons/sql-server` and `utote/unlock`.
-
-Or copy the files:
-
 Copy `adapter.js` beside the page, and also `firestore-shim.js` if it uses the shim, and `addons/sql-server.js` if it uses server SQL.
 An app that has sealed collections copies four more: `unlock.js`, `ring.js`, `pairing.js` and `household.js`.
 Import them as modules. A page that caches its files (a service worker) must list and hash each one it copies.

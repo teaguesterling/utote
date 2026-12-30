@@ -48,3 +48,12 @@ Each part has a README and a ROADMAP. [`ROADMAP.md`](ROADMAP.md) holds only the 
       -H 'If-Version: 0' -d '{"text":"hello"}'
 
 The last reply is `{"key":"notes/first","version":1,...}`.
+
+## Releasing utotepy
+
+1. Bump `version` in `pyproject.toml` and merge it to `main` of the private repo.
+2. Run `tools/export_public.sh` and push the export to the public repo.
+3. On the public repo, push the tag `utotepy-vX.Y.Z`. X.Y.Z must equal the `pyproject.toml` version.
+4. `.github/workflows/publish-pypi.yml` builds the wheel and publishes it with PyPI trusted publishing. It does not run in the private repo.
+
+One-time setup: register the trusted publisher on pypi.org (repo `teaguesterling/utote`, workflow `publish-pypi.yml`, environment `pypi`).
